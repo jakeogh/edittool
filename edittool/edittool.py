@@ -404,8 +404,8 @@ def run_byte_vector_replacer(
 def isort_path(
     path: Path,
 ) -> None:
+    # "--remove-redundant-aliases",  # disabled, fix later, dont do that on __init__.py
     sh.isort(
-        "--remove-redundant-aliases",
         "--trailing-comma",
         "--force-single-line-imports",
         "--combine-star",
