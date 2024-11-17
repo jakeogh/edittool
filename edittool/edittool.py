@@ -675,12 +675,16 @@ def edit_file(
             sh.git.add(path)
 
         sh.git.diff("--cached")
+        _need_to_commit = False
         try:
             staged_but_uncomitted_changes_exist_command = sh.git.diff(
                 "--cached", "--exit-code"
             )
             ic(staged_but_uncomitted_changes_exist_command)
         except ErrorReturnCode_1:
+            _need_to_commit = True
+
+        if _need_to_commit:
             icp("comitting")
             sh.git.add("-u")  # all tracked files
             sh.git.commit("--verbose", "-m", "auto-commit")
