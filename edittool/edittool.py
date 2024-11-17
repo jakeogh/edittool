@@ -691,12 +691,13 @@ def edit_file(
             if remote and Path(edit_config.parent / Path(".push")).is_file():
                 try:
                     sh.git.push()
-                    sh.sudo.emaint("sync", "-A", _fg=True)
                 except sh.ErrorReturnCode_128 as e:
                     icp(e)
                     icp(e.stdout)
                     icp(e.stderr)
                     icp("remote not found")
+                else:
+                    sh.sudo.emaint("sync", "-A", _fg=True)
 
             else:
                 ic(".push not found: push is not enabled, changes comitted locally")
