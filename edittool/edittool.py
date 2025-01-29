@@ -445,6 +445,7 @@ def edit_file(
     non_interactive: bool,
     ignore_exit_code: bool,
 ) -> None:
+    editor = None
     path = path.resolve()
     if not path.is_file():
         eprint("ERROR:", path.as_posix(), "is not a regular file.")
