@@ -476,6 +476,8 @@ def edit_file(
     group = None
     remote = None
     dont_reformat = None
+    install_command = None
+    skip_test = False
     try:
         (
             edit_config,
@@ -707,6 +709,7 @@ def edit_file(
                 os.system(install_command)
             else:
                 sh.sudo.portagetool(
+                    "--verbose",
                     "install",
                     "--oneshot",
                     f"{group}/{short_package}",
