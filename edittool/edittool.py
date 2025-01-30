@@ -677,7 +677,12 @@ def edit_file(
         if path.as_posix() in unstaged_changes_exist_command_result:
             sh.git.add(path)
 
-        sh.git.diff("--cached")
+        try:
+            sh.git.diff("--cached")
+        except UnicodeDecodeError as e:
+            # this may happen when a file has ANSI color codes for example
+            icp(e)
+
         _need_to_commit = False
         try:
             staged_but_uncomitted_changes_exist_command = sh.git.diff(
