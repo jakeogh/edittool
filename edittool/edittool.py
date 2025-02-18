@@ -287,7 +287,7 @@ def autogenerate_readme(
 
     tty = False
     for command in commands[1:]:
-        ic(command)
+        icp(command)
         if tty:
             # out, err = tty_capture(command, b'')
             append_line_to_readme(line=f"\n$ {command}\n", readme=readme_md)
@@ -299,7 +299,7 @@ def autogenerate_readme(
             _command_split[-1] = "colorpipe " + _command_split[-1]
             ic(_command_split)
             _command = " | ".join(_command_split)
-            ic(_command)
+            icp(_command)
             # os.system("colorpipe " + command + " >> " + readme.as_posix())
             os.system(_command + " >> " + readme_md.as_posix())
 
@@ -316,7 +316,7 @@ def autogenerate_readme(
             result = (f"\n$ {command}", readme_md)
         else:
             result = (f"\n$ {command}\n", readme_md)
-        ic(result)
+        icp(result)
 
         _result = {"line": result[0], "readme": result[1]}
         append_line_to_readme(**_result)
