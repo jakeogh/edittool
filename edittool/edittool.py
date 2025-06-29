@@ -510,10 +510,12 @@ def edit_file(
 
     if path.as_posix().endswith(".py"):
         if not skip_text_replace:
+            icp("byte-vec")
             run_byte_vector_replacer(
                 ctx=ctx,
                 path=path,
             )
+            icp("end byte-vec")
     if path.as_posix().endswith(".zig"):
         splint_command = sh.Command("zig")
         splint_result = splint_command(
@@ -774,7 +776,7 @@ def autoformat_python(
         black_path(path=path)
     if not skip_isort:
         isort_path(path=path)
-        print(f"done isorting {path=}")
+        icp(f"done isorting {path=}")
 
 
 @cli.command()
@@ -798,7 +800,7 @@ def isort(
     )
     for path in paths:
         isort_path(path=path)
-        print(f"done isorting {path=}")
+        icp(f"done isorting {path=}")
 
 
 @cli.command()
