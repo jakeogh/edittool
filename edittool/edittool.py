@@ -394,6 +394,7 @@ def run_byte_vector_replacer(
     ctx,
     path: Path,
 ) -> None:
+    return
     pair_dict = get_pairs()
     try:
         byte_vector_replacer(path=path, pair_dict=pair_dict)
