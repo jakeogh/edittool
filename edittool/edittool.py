@@ -774,6 +774,7 @@ def autoformat_python(
         black_path(path=path)
     if not skip_isort:
         isort_path(path=path)
+        print(f"done isorting {path=}")
 
 
 @cli.command()
@@ -797,6 +798,7 @@ def isort(
     )
     for path in paths:
         isort_path(path=path)
+        print(f"done isorting {path=}")
 
 
 @cli.command()
