@@ -622,6 +622,7 @@ def edit_file(
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
+                sh.git.pull('origin', 'master', '--rebase', _out=sys.stdout, _err=sys.stderr, _in=sys.stdin)
                 sh.git.push(_out=sys.stdout, _err=sys.stderr, _in=sys.stdin)
                 # sh.git.push(_out=sys.stdout, _err=sys.stderr, _in=sys.stdin, _tty_in=True)
                 # sh.git.push(_out=sys.stdout, _err=sys.stderr, _tty_in=True)
