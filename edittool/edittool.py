@@ -622,7 +622,14 @@ def edit_file(
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
-                sh.git.pull('origin', 'master', '--rebase', _out=sys.stdout, _err=sys.stderr, _in=sys.stdin)
+                sh.git.pull(
+                    "origin",
+                    "master",
+                    "--rebase",
+                    _out=sys.stdout,
+                    _err=sys.stderr,
+                    _in=sys.stdin,
+                )
                 sh.git.push(_out=sys.stdout, _err=sys.stderr, _in=sys.stdin)
                 # sh.git.push(_out=sys.stdout, _err=sys.stderr, _in=sys.stdin, _tty_in=True)
                 # sh.git.push(_out=sys.stdout, _err=sys.stderr, _tty_in=True)
@@ -870,6 +877,13 @@ def edit(
                 bytes,
             ],
         )
+
+    for index, path in enumerate(iterator):
+        icp(index, path)
+        _path = Path(os.fsdecode(path))
+        if not _path.is_file():
+            eprint("ERROR:", _path.as_posix(), "is not a regular file.")
+            sys.exit(1)
 
     width, height = shutil.get_terminal_size((80, 20))
     for _ in range(height):
