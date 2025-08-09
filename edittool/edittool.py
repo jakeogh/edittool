@@ -445,6 +445,7 @@ def edit_file(
     skip_text_replace: bool,
     non_interactive: bool,
     ignore_exit_code: bool,
+    autogen_readme: bool,
 ) -> None:
     editor = None
     path = path.resolve()
@@ -670,9 +671,10 @@ def edit_file(
             )  # TODO
 
         ic(os.getcwd())
-        autogenerate_readme(
-            path=path,
-        )
+        if autogen_readme:
+            autogenerate_readme(
+                path=path,
+            )
         command = sh.git.diff
         ic(command)
         command(_out=sys.stdout, _err=sys.stderr)
@@ -831,6 +833,7 @@ def isort(
 @click.option("--skip-text-replace", is_flag=True)
 @click.option("--ignore-exit-code", is_flag=True)
 @click.option("--ignore-checks", "skip_code_checks", is_flag=True)
+@click.option("--autogen-readme", is_flag=True)
 @click_add_options(click_global_options)
 @click.pass_context
 def edit(
@@ -850,6 +853,7 @@ def edit(
     ignore_exit_code: bool,
     skip_pylint: bool,
     skip_code_checks: bool,
+    autogen_readme: bool,
     dict_output: bool,
     verbose: bool = False,
 ):
@@ -904,6 +908,7 @@ def edit(
             skip_text_replace=skip_text_replace,
             non_interactive=non_interactive,
             ignore_exit_code=ignore_exit_code,
+            autogen_readme=autogen_readme,
         )
 
 
