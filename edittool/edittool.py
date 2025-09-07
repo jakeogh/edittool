@@ -359,6 +359,7 @@ def run_pylint(
     path: Path,
     ignore_pylint: bool,
 ):
+    icp("running pylint")
     # pylint: disable=too-many-function-args
     git_py_files = " ".join(sh.git("ls-files", "*.py").strip().split("\n"))
     # pylint: enable=too-many-function-args
