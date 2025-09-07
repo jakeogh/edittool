@@ -512,12 +512,15 @@ def edit_file(
 
     if path.as_posix().endswith(".py"):
         if not skip_text_replace:
-            icp("byte-vec")
+            icp("byte-vector-replace")
             run_byte_vector_replacer(
                 ctx=ctx,
                 path=path,
             )
-            icp("end byte-vec")
+            icp("end byte-vector-replace")
+        else:
+            icp("skipped byte-vectore-replace")
+
     if path.as_posix().endswith(".zig"):
         splint_command = sh.Command("zig")
         splint_result = splint_command(
@@ -529,7 +532,9 @@ def edit_file(
             _tee=True,
         )
 
+    icp("calculating hash...")
     pre_edit_hash = sha3_256_hash_file(path=path)
+    icp(pre_edit_hash.hex())
     if not non_interactive:
         os.system(editor + " " + path.as_posix())
     post_edit_hash = sha3_256_hash_file(
