@@ -55,11 +55,11 @@ from gittool import unstaged_commits_exist
 from hashtool import sha3_256_hash_file
 from licenseguesser import build_license_list
 from portagetool import package_atom_installed
+from python_black_insert_magic_comma import insert_commas
 from unmp import unmp
 from walkup_until_found import walkup_until_found
 from with_chdir import chdir
 
-# from retry_on_exception import retry_on_exception
 logging.basicConfig(level=logging.INFO)
 
 signal(SIGPIPE, SIG_DFL)
@@ -422,6 +422,8 @@ def isort_path(
 def black_path(
     path: Path,
 ) -> None:
+    icp(path)
+    insert_commas(path=path, backup=False, min_args=3, min_params=2, include_defs=True)
     guard = b"# disable: black\n"
     ic(guard)
     if guard in path.read_bytes():
@@ -432,6 +434,20 @@ def black_path(
     sh.black(
         path, _out=sys.stdout, _err=sys.stderr, _in=sys.stdin
     )  # https://github.com/psf/black
+
+
+def autoformat_python(
+    path: Path,
+    skip_black: bool,
+    skip_isort: bool,
+):
+    if not skip_black:
+        black_path(path=path)
+    else:
+        icp(f"{skip_black=}")
+    if not skip_isort:
+        isort_path(path=path)
+        icp(f"done isorting {path=}")
 
 
 def edit_file(
@@ -781,19 +797,6 @@ def cli(
         ic=ic,
         gvd=gvd,
     )
-
-
-def autoformat_python(
-    path: Path,
-    skip_black: bool,
-    skip_isort: bool,
-    verbose: bool = False,
-):
-    if not skip_black:
-        black_path(path=path)
-    if not skip_isort:
-        isort_path(path=path)
-        icp(f"done isorting {path=}")
 
 
 @cli.command()
