@@ -428,7 +428,6 @@ def isort_path(
         "--trailing-comma",
         "--force-single-line-imports",
         "--combine-star",
-        "--verbose",
         path,
         _out=sys.stdout,
         _err=sys.stderr,
