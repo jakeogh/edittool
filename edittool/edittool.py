@@ -101,7 +101,14 @@ def tty_capture(cmd, bytes_input):
     me, se = pty.openpty()
     mi, si = pty.openpty()
 
-    p = subprocess.Popen(cmd, bufsize=1, stdin=si, stdout=so, stderr=se, close_fds=True)
+    p = subprocess.Popen(
+        cmd,
+        bufsize=1,
+        stdin=si,
+        stdout=so,
+        stderr=se,
+        close_fds=True,
+    )
     for fd in [so, se, si]:
         os.close(fd)
     os.write(mi, bytes_input)
@@ -111,7 +118,12 @@ def tty_capture(cmd, bytes_input):
     result = {mo: b"", me: b""}
     try:
         while readable:
-            ready, _, _ = select.select(readable, [], [], timeout)
+            ready, _, _ = select.select(
+                readable,
+                [],
+                [],
+                timeout,
+            )
             for fd in ready:
                 try:
                     data = os.read(fd, 512)
@@ -381,7 +393,12 @@ def run_pylint(
     except sh.ErrorReturnCode as e:
         ic(e.exit_code)
         sh.grep(
-            "--color", "-E", ": E|$", _out=sys.stdout, _err=sys.stderr, _in=e.stdout
+            "--color",
+            "-E",
+            ": E|$",
+            _out=sys.stdout,
+            _err=sys.stderr,
+            _in=e.stdout,
         )
         exit_code = e.exit_code
         if (exit_code & 0b00011) > 0:
@@ -423,7 +440,13 @@ def black_path(
     path: Path,
 ) -> None:
     icp(path)
-    insert_commas(path=path, backup=False, min_args=3, min_params=2, include_defs=True)
+    insert_commas(
+        path=path,
+        backup=False,
+        min_args=3,
+        min_params=2,
+        include_defs=True,
+    )
     guard = b"# disable: black\n"
     ic(guard)
     if guard in path.read_bytes():
@@ -432,7 +455,10 @@ def black_path(
         # raise GuardFoundError(path.as_posix(), guard)
 
     sh.black(
-        path, _out=sys.stdout, _err=sys.stderr, _in=sys.stdin
+        path,
+        _out=sys.stdout,
+        _err=sys.stderr,
+        _in=sys.stdin,
     )  # https://github.com/psf/black
 
 
@@ -636,7 +662,12 @@ def edit_file(
                 #    ic(e)
                 #    print(e.stdout)
 
-                sh.git.add("-u", _out=sys.stdout, _err=sys.stderr, _in=sys.stdin)
+                sh.git.add(
+                    "-u",
+                    _out=sys.stdout,
+                    _err=sys.stderr,
+                    _in=sys.stdin,
+                )
                 sh.git.commit(
                     "--verbose",
                     "-m",
