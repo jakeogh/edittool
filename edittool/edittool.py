@@ -758,7 +758,7 @@ def edit_file(
             _need_to_commit = True
 
         if _need_to_commit:
-            icp("comitting")
+            icp("committing")
             sh.git.add("-u")  # all tracked files
             sh.git.commit("--verbose", "-m", "auto-commit")
             if remote and Path(edit_config.parent / Path(".push")).is_file():
@@ -775,7 +775,11 @@ def edit_file(
             else:
                 ic(".push not found: push is not enabled, changes comitted locally")
 
+            icp(group)
+            icp(short_package)
+
             if install_command:
+                icp(install_command)
                 os.system(install_command)
             else:
                 sh.sudo.portagetool(
