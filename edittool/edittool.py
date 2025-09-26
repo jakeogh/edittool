@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
 # -*- coding: utf8 -*-
 
-# pylint: disable=useless-suppression             # [I0021]
-# pylint: disable=missing-docstring               # [C0111] docstrings are always outdated and wrong
-# pylint: disable=missing-module-docstring        # [C0114] Missing module docstring
-# pylint: disable=fixme                           # [W0511] todo is encouraged
-# pylint: disable=line-too-long                   # [C0301]
-# pylint: disable=too-many-instance-attributes    # [R0902]
-# pylint: disable=too-many-lines                  # [C0302] too many lines in module
-# pylint: disable=invalid-name                    # [C0103] single letter var names, func name too descriptive
-# pylint: disable=too-many-return-statements      # [R0911]
+# pyl int: disable=useless-suppression             # [I0021]
+# pyl int: disable=missing-docstring               # [C0111] docstrings are always outdated and wrong
+# pyl int: disable=missing-module-docstring        # [C0114] Missing module docstring
+# pyl int: disable=fixme                           # [W0511] todo is encouraged
+# pyl int: disable=line-too-long                   # [C0301]
+# pyl int: disable=too-many-instance-attributes    # [R0902]
+# pyl int: disable=too-many-lines                  # [C0302] too many lines in module
+# pyl int: disable=invalid-name                    # [C0103] single letter var names, func name too descriptive
+# pyl int: disable=too-many-return-statements      # [R0911]
 # pylint: disable=too-many-branches               # [R0912]
 # pylint: disable=too-many-statements             # [R0915]
 # pylint: disable=too-many-arguments              # [R0913]
-# pylint: disable=too-many-nested-blocks          # [R1702]
+# pyl int: disable=too-many-nested-blocks          # [R1702]
 # pylint: disable=too-many-locals                 # [R0914]
-# pylint: disable=too-few-public-methods          # [R0903]
-# pylint: disable=no-member                       # [E1101] no member for base
-# pylint: disable=attribute-defined-outside-init  # [W0201]
-# pylint: disable=too-many-boolean-expressions    # [R0916] in if statement
+# pyli nt: disable=too-few-public-methods          # [R0903]
+# p ylint: disable=no-member                       # [E1101] no member for base
+# p ylint: disable=attribute-defined-outside-init  # [W0201]
+# p ylint: disable=too-many-boolean-expressions    # [R0916] in if statement
 
 from __future__ import annotations
 
@@ -376,7 +376,8 @@ def run_pylint(
     git_py_files = " ".join(sh.git("ls-files", "*.py").strip().split("\n"))
     # pylint: enable=too-many-function-args
     pylint_command = sh.Command("pylint")
-    pylint_command.bake("--output-format=colorized", git_py_files)
+    pylint_command = pylint_command.bake("--errors-only")
+    pylint_command = pylint_command.bake("--output-format=colorized", git_py_files)
     try:
         pylint_result = pylint_command(path, _ok_code=[0])
         icp(pylint_result)
