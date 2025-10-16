@@ -475,6 +475,7 @@ def edit_file(
     non_interactive: bool,
     ignore_exit_code: bool,
     autogen_readme: bool,
+    commit_message: str,
 ) -> None:
     editor = None
     path = path.resolve()
@@ -657,7 +658,7 @@ def edit_file(
                 sh.git.commit(
                     "--verbose",
                     "-m",
-                    "auto-commit",
+                    commit_message,
                     _out=sys.stdout,
                     _err=sys.stderr,
                     _in=sys.stdin,
@@ -747,7 +748,7 @@ def edit_file(
         if _need_to_commit:
             icp("committing")
             sh.git.add("-u")  # all tracked files
-            sh.git.commit("--verbose", "-m", "auto-commit")
+            sh.git.commit("--verbose", "-m", commit_message)
             if remote and Path(edit_config.parent / Path(".push")).is_file():
                 try:
                     sh.git.push()
@@ -864,6 +865,7 @@ def isort(
 @click.option("--ignore-exit-code", is_flag=True)
 @click.option("--ignore-checks", "skip_code_checks", is_flag=True)
 @click.option("--autogen-readme", is_flag=True)
+@click.option("--commit-message", default="auto-commit")
 @click_add_options(click_global_options)
 @click.pass_context
 def edit(
@@ -885,6 +887,7 @@ def edit(
     skip_code_checks: bool,
     autogen_readme: bool,
     dict_output: bool,
+    commit_message: str,
     verbose: bool = False,
 ):
     if not verbose:
@@ -939,6 +942,7 @@ def edit(
             non_interactive=non_interactive,
             ignore_exit_code=ignore_exit_code,
             autogen_readme=autogen_readme,
+            commit_message=commit_message,
         )
 
 
