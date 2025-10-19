@@ -566,6 +566,7 @@ def edit_file(
     pre_edit_hash = sha3_256_hash_file(path=path)
     icp(pre_edit_hash.hex())
     if not non_interactive:
+        assert editor
         os.system(editor + " " + path.as_posix())
     post_edit_hash = sha3_256_hash_file(
         path=path,
