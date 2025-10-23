@@ -753,21 +753,9 @@ def edit_file(
                 "--verbose",
                 "-m",
                 commit_message,
-                _tty_out=True,
+                _out=sys.stdout,
+                _err=sys.stderr,
             )
-            # if remote and Path(edit_config.parent / Path(".push")).is_file():
-            #    try:
-            #        sh.git.push(_tty_out=True)
-            #    except sh.ErrorReturnCode_128 as e:
-            #        icp(e)
-            #        icp(e.stdout)
-            #        icp(e.stderr)
-            #        icp("remote not found")
-            #    else:
-            #        sh.sudo.emaint("sync", "-A", _fg=True)
-
-            # else:
-            #    ic(".push not found: push is not enabled, changes comitted locally")
 
             icp(group)
             icp(short_package)
