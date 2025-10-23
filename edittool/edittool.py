@@ -749,10 +749,15 @@ def edit_file(
         if _need_to_commit:
             icp("committing")
             sh.git.add("-u")  # all tracked files
-            sh.git.commit("--verbose", "-m", commit_message)
+            sh.git.commit(
+                "--verbose",
+                "-m",
+                commit_message,
+                _tty_out=True,
+            )
             if remote and Path(edit_config.parent / Path(".push")).is_file():
                 try:
-                    sh.git.push()
+                    sh.git.push(_tty_out=True)
                 except sh.ErrorReturnCode_128 as e:
                     icp(e)
                     icp(e.stdout)
