@@ -902,8 +902,8 @@ def edit_file(
 
         if _need_to_commit:
             icp("committing")
-            hs.git.add("-u")  # all tracked files
-            hs.git.commit(
+            hs.Command("git")("add", "-u")  # all tracked files
+            hs.Command("git")("commit",
                 "--verbose",
                 "-m",
                 commit_message,
@@ -918,7 +918,7 @@ def edit_file(
                 icp(install_command)
                 os.system(install_command)
             else:
-                hs.Command("sudo")("portagetool")(
+                hs.Command("sudo")("portagetool",
                     "--verbose",
                     "install",
                     "--oneshot",
