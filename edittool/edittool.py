@@ -812,7 +812,7 @@ def edit_file(
                 #    ic(e)
                 #    print(e.stdout)
 
-                hs.Command("git")("add", "-u")(_out=sys.stdout,
+                hs.Command("git")("add", "-u", _out=sys.stdout,
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
