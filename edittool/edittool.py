@@ -819,7 +819,7 @@ def edit_file(
                 hs.Command("git")("commit",
                     "--verbose",
                     "-m",
-                    commit_message,)(
+                    commit_message,
                     _out=sys.stdout,
                     _err=sys.stderr,
                     _in=sys.stdin,
@@ -827,13 +827,13 @@ def edit_file(
                 hs.Command("git")("pull",
                     "origin",
                     "master",
-                    "--rebase",)(
+                    "--rebase",
                     _out=sys.stdout,
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
-                hs.Command("git")("push")(_out=sys.stdout, _err=sys.stderr, _in=sys.stdin)
-                hs.Command("sudo")("emaint", "sync", "-A")(_fg=True)
+                hs.Command("git")("push", _out=sys.stdout, _err=sys.stderr, _in=sys.stdin)
+                hs.Command("sudo")("emaint", "sync", "-A", _fg=True)
                 sys.exit(0)
 
         elif path.as_posix().endswith(".c"):
