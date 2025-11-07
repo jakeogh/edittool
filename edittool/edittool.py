@@ -22,11 +22,14 @@ from signal import SIG_DFL
 from signal import SIGPIPE
 from signal import signal
 
+import black
 import click
-import sh
+import hs
 from asserttool import ic
 from asserttool import icp
 from asserttool import not_root
+from black import Mode
+from black import TargetVersion
 from byte_vector_replacer import GuardFoundError
 from byte_vector_replacer import byte_vector_replacer
 from byte_vector_replacer import get_pairs
@@ -39,6 +42,9 @@ from eprint import eprint
 from gittool import unstaged_commits_exist
 from globalverbose import gvd
 from hashtool import sha3_256_hash_file
+from isort import Config
+from isort import api
+from isort import exceptions
 from licenseguesser import build_license_list
 from portagetool import package_atom_installed
 from python_black_insert_magic_comma import insert_commas
@@ -51,8 +57,8 @@ logging.basicConfig(level=logging.INFO)
 signal(SIGPIPE, SIG_DFL)
 
 # pylint: disable=no-name-in-module  # E0611 # No name 'ErrorReturnCode_1' in module 'sh'
-from sh import CommandNotFound
-from sh import ErrorReturnCode_1
+from hs import CommandNotFound
+from hs import ErrorReturnCode_1
 
 # pylint: enable=no-name-in-module
 
@@ -276,7 +282,7 @@ def autogenerate_readme(
     # append_line_to_readme(line=f"```\n$ {short_package}\n", readme=readme_md)
     append_line_to_readme(line="```", readme=readme_md)
 
-    # test_command = sh.Command(short_package)
+    # test_command = hs.Command(short_package)
     # ic(test_command)
     # test_command = test_command.bake(test_command_arg)
     # ic(test_command)
@@ -332,22 +338,22 @@ def autogenerate_readme(
 
     append_line_to_readme(line="\n```\n", readme=readme_md)
     if _postprocess_readme_script.exists():
-        _postprocess_readme_command = sh.Command(_postprocess_readme_script)
-        _postprocessed_readme = _postprocess_readme_command(sh.cat(readme_md))
+        _postprocess_readme_command = hs.Command(_postprocess_readme_script)
+        _postprocessed_readme = _postprocess_readme_command(hs.Command("cat")(readme_md))
         # ic(_postprocessed_readme)
         with open(readme_md, "w", encoding="utf8") as fh:
             fh.write(str(_postprocessed_readme))
     if _validate_readme_script.exists():
-        _validate_readme_command = sh.Command(_validate_readme_script)
-        _postprocessed_readme = _validate_readme_command(sh.cat(readme_md))
+        _validate_readme_command = hs.Command(_validate_readme_script)
+        _postprocessed_readme = _validate_readme_command(hs.Command("cat")(readme_md))
         # ic(_postprocessed_readme)
         with open(readme_md, "w", encoding="utf8") as fh:
             fh.write(str(_postprocessed_readme))
     if unstaged_commits_exist(readme_md):
-        sh.git.status(_out=sys.stdout, _err=sys.stderr)
-        sh.git.add(readme_md)
-        # sh.git.commit("-m", "autoupdate README.md")
-        sh.git.status(_out=sys.stdout, _err=sys.stderr)
+        hs.git.status(_out=sys.stdout, _err=sys.stderr)
+        hs.git.add(readme_md)
+        # hs.git.commit("-m", "autoupdate README.md")
+        hs.git.status(_out=sys.stdout, _err=sys.stderr)
 
     return
 
@@ -359,15 +365,15 @@ def run_pylint(
 ):
     icp("running pylint")
     # pylint: disable=too-many-function-args
-    git_py_files = " ".join(sh.git("ls-files", "*.py").strip().split("\n"))
+    git_py_files = " ".join(hs.Command("git")("ls-files", "*.py").strip().split("\n"))
     # pylint: enable=too-many-function-args
-    pylint_command = sh.Command("pylint")
-    pylint_command = pylint_command.bake("--errors-only")
-    pylint_command = pylint_command.bake("--output-format=colorized", git_py_files)
+    pylint_command = hs.Command("pylint")
+    pylint_command.bake("--errors-only")
+    pylint_command.bake("--output-format=colorized", git_py_files)
     try:
         pylint_result = pylint_command(path, _ok_code=[0])
         icp(pylint_result)
-        sh.grep(
+        hs.grep(
             "--color",
             "-E",
             ": E|$",
@@ -377,9 +383,9 @@ def run_pylint(
         )
         # _in=pylint_result.stdout,
 
-    except sh.ErrorReturnCode as e:
+    except hs.ErrorReturnCode as e:
         ic(e.exit_code)
-        sh.grep(
+        hs.Command("grep")(
             "--color",
             "-E",
             ": E|$",
@@ -407,25 +413,126 @@ def run_byte_vector_replacer(
         ic(e)
 
 
+
+
+def create_strict_config_isort(**kwargs) -> Config:
+    """
+    Create an isort Config with strict formatting rules.
+
+    Returns:
+        Config with trailing comma, force single line imports, and combine star enabled
+    """
+    return Config(
+        use_parentheses=True,
+        include_trailing_comma=True,
+        force_single_line=True,
+        combine_star=True,
+        **kwargs
+    )
+
+
 def isort_path(
     path: Path,
-) -> None:
-    # "--remove-redundant-aliases",  # disabled, fix later, dont do that on __init__.py
-    sh.isort(
-        "--trailing-comma",
-        "--force-single-line-imports",
-        "--combine-star",
-        path,
-        _out=sys.stdout,
-        _err=sys.stderr,
-        _in=sys.stdin,
-    )  # https://pycqa.github.io/isort/
+    *,
+    check_only: bool = False,
+    show_diff: bool = False,
+    config: None | Config = None,
+) -> dict[str, bool]:
+    """
+    Run isort on a file or directory.
+
+    Args:
+        path: File or directory to sort
+        check_only: If True, only check without modifying files
+        show_diff: If True, print diffs of changes
+        config: Optional isort Config object for custom settings
+
+    Returns:
+        Dict mapping file paths to whether they were modified (or would be if check_only=True)
+    """
+    results = {}
+    config = create_strict_config_isort()
+
+    if not path.exists():
+        raise FileNotFoundError(f"Path does not exist: {path}")
+
+    # Get config or use default
+    cfg = config or Config()
+
+    if path.is_file():
+        files = [path]
+    else:
+        # Recursively find Python files
+        files = sorted(path.rglob("*.py"))
+
+    for file_path in files:
+        try:
+            if check_only:
+                # Check if file would be reformatted
+                results[str(file_path)] = api.check_file(file_path, config=cfg, show_diff=show_diff)
+            else:
+                # Sort the file in place
+                results[str(file_path)] = api.sort_file(file_path, config=cfg, show_diff=show_diff)
+        except exceptions.ISortError as e:
+            print(f"Error processing {file_path}: {e}")
+            results[str(file_path)] = False
+
+    return results
+
+
+
+#def isort_path(
+#    path: Path,
+#) -> None:
+#    # "--remove-redundant-aliases",  # disabled, fix later, dont do that on __init__.py
+#    hs.Command("isort")(
+#        "--trailing-comma",
+#        "--force-single-line-imports",
+#        "--combine-star",
+#        path,
+#        _out=sys.stdout,
+#        _err=sys.stderr,
+#        _in=sys.stdin,
+#    )  # https://pycqa.github.io/isort/
+
+
+
+
+
+def create_strict_mode_black(**kwargs) -> Mode:
+    """
+    Create a black Mode with strict formatting rules.
+
+    Returns:
+        Mode with trailing comma and other strict settings
+    """
+    return Mode(
+        target_versions={TargetVersion.PY38, TargetVersion.PY39, TargetVersion.PY310, TargetVersion.PY311, TargetVersion.PY312},
+        line_length=88,
+        string_normalization=True,
+        is_pyi=False,
+        magic_trailing_comma=True,
+        **kwargs
+    )
 
 
 def black_path(
     path: Path,
-) -> None:
-    icp(path)
+    *,
+    check_only: bool = False,
+    mode: None | Mode = None,
+) -> dict[str, bool]:
+    """
+    Run black on a file or directory.
+
+    Args:
+        path: File or directory to format
+        check_only: If True, only check without modifying files
+        mode: Optional black Mode object for custom settings
+
+    Returns:
+        Dict mapping file paths to whether they were modified (or would be if check_only=True)
+    """
     insert_commas(
         path=path,
         backup=False,
@@ -433,19 +540,74 @@ def black_path(
         min_params=2,
         include_defs=True,
     )
-    guard = b"# disable: black\n"
-    ic(guard)
-    if guard in path.read_bytes():
-        ic(f"skipping black, found guard: {guard!r}")
-        return
-        # raise GuardFoundError(path.as_posix(), guard)
+    results = {}
 
-    sh.black(
-        path,
-        _out=sys.stdout,
-        _err=sys.stderr,
-        _in=sys.stdin,
-    )  # https://github.com/psf/black
+    if not path.exists():
+        raise FileNotFoundError(f"Path does not exist: {path}")
+
+    # Get mode or use default
+    fmt_mode = mode or create_strict_mode_black()
+
+    if path.is_file():
+        files = [path]
+    else:
+        # Recursively find Python files
+        files = sorted(path.rglob("*.py"))
+
+    for file_path in files:
+        try:
+            # Read the file
+            with open(file_path, "r", encoding="utf-8") as f:
+                src_contents = f.read()
+
+            # Format the code
+            try:
+                dst_contents = black.format_file_contents(src_contents, fast=False, mode=fmt_mode)
+                changed = src_contents != dst_contents
+
+                if changed and not check_only:
+                    # Write back the formatted code
+                    with open(file_path, "w", encoding="utf-8") as f:
+                        f.write(dst_contents)
+
+                results[str(file_path)] = changed
+
+            except black.NothingChanged:
+                results[str(file_path)] = False
+
+        except Exception as e:
+            print(f"Error processing {file_path}: {e}")
+            results[str(file_path)] = False
+
+    return results
+
+
+
+
+#def black_path(
+#    path: Path,
+#) -> None:
+#    icp(path)
+#    insert_commas(
+#        path=path,
+#        backup=False,
+#        min_args=3,
+#        min_params=2,
+#        include_defs=True,
+#    )
+#    guard = b"# disable: black\n"
+#    ic(guard)
+#    if guard in path.read_bytes():
+#        ic(f"skipping black, found guard: {guard!r}")
+#        return
+#        # raise GuardFoundError(path.as_posix(), guard)
+#
+#    hs.black(
+#        path,
+#        _out=sys.stdout,
+#        _err=sys.stderr,
+#        _in=sys.stdin,
+#    )  # https://github.com/psf/black
 
 
 def autoformat_python(
@@ -552,7 +714,7 @@ def edit_file(
             icp("skipped byte-vectore-replace")
 
     if path.as_posix().endswith(".zig"):
-        splint_command = sh.Command("zig")
+        splint_command = hs.Command("zig")
         splint_result = splint_command(
             "fmt",
             path,
@@ -594,7 +756,7 @@ def edit_file(
             # with chdir(project_folder):
 
         ic(path.as_posix())
-        sh.chown("user:user", path)  # fails if cant
+        hs.Command("chown")("user:user", path)  # fails if cant
 
         if path.as_posix().endswith(".py"):
             autoformat_python(
@@ -622,41 +784,41 @@ def edit_file(
             with chdir(
                 path.resolve().parent,
             ):
-                sh.ebuild(path, "manifest")
-                # sh.git.add(path.parent / Path('Manifest'))
-                sh.git.add(Path("Manifest"))
-                sh.git.add(path.name)
+                hs.Command("ebuild")(path, "manifest")
+                # hs.Command("git")("add", (path.parent / Path('Manifest')))
+                hs.Command("git")("add", (Path("Manifest")))
+                hs.Command("git")("add", (path.name))
                 _files = Path(path / Path("files"))
                 if _files.exists():
-                    sh.git.add("files/*")
+                    hs.Command("git")("add", ("files/*"))
                 # cd "${file_dirname}" # should already be here...
                 # dev-util/pkgcheck and dev-util/pkgdev
                 # try:
-                #    sh.repoman(
+                #    hs.Command("repoman")(
                 #        "fix",
                 #        _out=sys.stdout,
                 #        _err=sys.stderr,
                 #        _in=sys.stdin,
                 #        _ok_code=[0, 1],
                 #    )
-                # except sh.ErrorReturnCode_1 as e:
+                # except hs.ErrorReturnCode_1 as e:
                 #    ic(e)
                 #    print(e.stdout)
                 # try:
-                #    sh.repoman(
+                #    hs.Command("repoman")(
                 #        _out=sys.stdout, _err=sys.stderr, _in=sys.stdin, _ok_code=[0, 1]
                 #    )
-                # except sh.ErrorReturnCode_1 as e:
+                # except hs.ErrorReturnCode_1 as e:
                 #    ic(e)
                 #    print(e.stdout)
 
-                sh.git.add(
+                hs.Command("git")("add")(
                     "-u",
                     _out=sys.stdout,
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
-                sh.git.commit(
+                hs.Command("git")("commit")(
                     "--verbose",
                     "-m",
                     commit_message,
@@ -664,7 +826,7 @@ def edit_file(
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
-                sh.git.pull(
+                hs.Command("git")("pull")(
                     "origin",
                     "master",
                     "--rebase",
@@ -672,14 +834,12 @@ def edit_file(
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
-                sh.git.push(_out=sys.stdout, _err=sys.stderr, _in=sys.stdin)
-                # sh.git.push(_out=sys.stdout, _err=sys.stderr, _in=sys.stdin, _tty_in=True)
-                # sh.git.push(_out=sys.stdout, _err=sys.stderr, _tty_in=True)
-                sh.sudo.emaint("sync", "-A", _fg=True)
+                hs.Command("git")("push")(_out=sys.stdout, _err=sys.stderr, _in=sys.stdin)
+                hs.Command("sudo")("emaint", "sync", "-A")(_fg=True)
                 sys.exit(0)
 
         elif path.as_posix().endswith(".c"):
-            splint_command = sh.Command("splint")
+            splint_command = hs.Command("splint")
             splint_result = splint_command(
                 path,
                 _out=sys.stdout,
@@ -690,8 +850,8 @@ def edit_file(
             )
 
         elif path.as_posix().endswith(".zig"):
-            splint_command = sh.Command("zig")
-            splint_result = splint_command(
+            splint_command = hs.Command("zig")
+            _ = splint_command(
                 "fmt",
                 path,
                 _out=sys.stdout,
@@ -701,8 +861,8 @@ def edit_file(
             )
 
         elif path.as_posix().endswith(".sh"):
-            shellcheck_command = sh.Command("shellcheck")
-            shellcheck_result = shellcheck_command(
+            shellcheck_command = hs.Command("shellcheck")
+            _ = shellcheck_command(
                 path,
                 _out=sys.stdout,
                 _err=sys.stderr,
@@ -716,40 +876,38 @@ def edit_file(
             autogenerate_readme(
                 path=path,
             )
-        command = sh.git.diff
+        command = hs.Command("git")("diff")
         ic(command)
         command(_out=sys.stdout, _err=sys.stderr)
 
-        sh.git.add(path)  # covered below too
-        sh.git.add("-u")  # all tracked files
+        hs.Command("git")("add", path)  # covered below too
+        hs.Command("git")("add", "-u")  # all tracked files
 
-        unstaged_changes_exist_command = sh.Command("git")
+        unstaged_changes_exist_command = hs.Command("git")
         unstaged_changes_exist_command_result = unstaged_changes_exist_command(
             "diff-index", "HEAD", "--"
         )
         print(unstaged_changes_exist_command_result)
         if path.as_posix() in unstaged_changes_exist_command_result:
-            sh.git.add(path)
+            hs.Command("git")("add", path)
 
         try:
-            sh.git.diff("--cached")
+            hs.Command("git")("diff", "--cached")
         except UnicodeDecodeError as e:
             # this may happen when a file has ANSI color codes for example
             icp(e)
 
         _need_to_commit = False
         try:
-            staged_but_uncomitted_changes_exist_command = sh.git.diff(
-                "--cached", "--exit-code"
-            )
+            staged_but_uncomitted_changes_exist_command = hs.Command("git")("diff", "--cached", "--exit-code")
             ic(staged_but_uncomitted_changes_exist_command)
         except ErrorReturnCode_1:
             _need_to_commit = True
 
         if _need_to_commit:
             icp("committing")
-            sh.git.add("-u")  # all tracked files
-            sh.git.commit(
+            hs.git.add("-u")  # all tracked files
+            hs.git.commit(
                 "--verbose",
                 "-m",
                 commit_message,
@@ -764,7 +922,7 @@ def edit_file(
                 icp(install_command)
                 os.system(install_command)
             else:
-                sh.sudo.portagetool(
+                hs.Command("sudo")("portagetool")(
                     "--verbose",
                     "install",
                     "--oneshot",
@@ -773,12 +931,12 @@ def edit_file(
                 )
             if not skip_test:
                 try:
-                    help_command = sh.Command(short_package)
+                    help_command = hs.Command(short_package)
                 except CommandNotFound as e:
                     ic(e)
                 else:
                     try:
-                        help_command_result = help_command(
+                        _ = help_command(
                             test_command_arg,
                             _out=sys.stdout,
                             _err=sys.stderr,
