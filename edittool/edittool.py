@@ -812,24 +812,22 @@ def edit_file(
                 #    ic(e)
                 #    print(e.stdout)
 
-                hs.Command("git")("add")(
-                    "-u",
-                    _out=sys.stdout,
+                hs.Command("git")("add", "-u")(_out=sys.stdout,
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
-                hs.Command("git")("commit")(
+                hs.Command("git")("commit",
                     "--verbose",
                     "-m",
-                    commit_message,
+                    commit_message,)(
                     _out=sys.stdout,
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
-                hs.Command("git")("pull")(
+                hs.Command("git")("pull",
                     "origin",
                     "master",
-                    "--rebase",
+                    "--rebase",)(
                     _out=sys.stdout,
                     _err=sys.stderr,
                     _in=sys.stdin,
@@ -840,7 +838,7 @@ def edit_file(
 
         elif path.as_posix().endswith(".c"):
             splint_command = hs.Command("splint")
-            splint_result = splint_command(
+            _ = splint_command(
                 path,
                 _out=sys.stdout,
                 _err=sys.stderr,
