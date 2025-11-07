@@ -874,9 +874,7 @@ def edit_file(
             autogenerate_readme(
                 path=path,
             )
-        command = hs.Command("git")("diff")
-        ic(command)
-        command(_out=sys.stdout, _err=sys.stderr)
+        command = hs.Command("git")("diff", _out=sys.stdout, _err=sys.stderr)
 
         hs.Command("git")("add", path)  # covered below too
         hs.Command("git")("add", "-u")  # all tracked files
