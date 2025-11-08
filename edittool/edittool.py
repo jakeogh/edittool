@@ -139,9 +139,6 @@ def tty_capture(cmd, bytes_input):
     return result[mo], result[me]
 
 
-# out, err = tty_capture(["python", "test.py"], b"abc\n")
-# print((out, err))
-
 
 def parse_sh_var(*, item, var_name):
     if f'{var_name}="' in item:
