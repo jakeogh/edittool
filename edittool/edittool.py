@@ -41,7 +41,7 @@ from configtool import click_read_config
 from eprint import eprint
 from gittool import unstaged_commits_exist
 from globalverbose import gvd
-from hashtool import sha3_256_hash_file
+from hashtool import hash_file
 from isort import Config
 from isort import api
 from isort import exceptions
@@ -722,13 +722,14 @@ def edit_file(
         )
 
     icp("calculating hash...")
-    pre_edit_hash = sha3_256_hash_file(path=path)
+    pre_edit_hash = hash_file(path=path, algorithm="sha3_256")
     icp(pre_edit_hash.hex())
     if not non_interactive:
         assert editor
         os.system(editor + " " + path.as_posix())
-    post_edit_hash = sha3_256_hash_file(
+    post_edit_hash = hash_file(
         path=path,
+        algorithm="sha3_256",
     )
     if pre_edit_hash != post_edit_hash:
         ic(
