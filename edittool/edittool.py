@@ -378,7 +378,7 @@ def run_pylint(
     try:
         pylint_result = pylint_command(path, _ok_code=[0])
         icp(pylint_result)
-        hs.grep(
+        hs.Command("grep")(
             "--color",
             "-E",
             ": E|$",
