@@ -375,6 +375,13 @@ def run_pylint(
     pylint_command.bake("--errors-only")
     # pylint_command.bake("--output-format=colorized", git_py_files)
     pylint_command.bake("--output-format=colorized")
+    # Debug: check exception hierarchy
+    test_exc = hs.ErrorReturnCode_1("test", b"", b"")
+    print(f"isinstance check: {isinstance(test_exc, hs.ErrorReturnCode)}")
+    print(f"ErrorReturnCode_1.__bases__: {hs.ErrorReturnCode_1.__bases__}")
+    print(f"ErrorReturnCode id: {id(hs.ErrorReturnCode)}")
+    print(f"ErrorReturnCode_1 base id: {id(hs.ErrorReturnCode_1.__bases__[0])}")
+
     try:
         pylint_result = pylint_command(path, _ok_code=[0])
         icp(pylint_result)
@@ -385,6 +392,7 @@ def run_pylint(
             _out=sys.stdout,
             _err=sys.stderr,
             _in=pylint_result,
+            _ok_code=[0, 1],
         )
         # _in=pylint_result.stdout,
 
