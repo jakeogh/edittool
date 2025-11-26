@@ -42,6 +42,8 @@ from eprint import eprint
 from gittool import unstaged_commits_exist
 from globalverbose import gvd
 from hashtool import hash_file
+from hs import CommandNotFound
+from hs import ErrorReturnCode_1
 from isort import Config
 from isort import api
 from isort import exceptions
@@ -56,11 +58,7 @@ logging.basicConfig(level=logging.INFO)
 
 signal(SIGPIPE, SIG_DFL)
 
-# pylint: disable=no-name-in-module  # E0611 # No name 'ErrorReturnCode_1' in module 'sh'
-from hs import CommandNotFound
-from hs import ErrorReturnCode_1
 
-# pylint: enable=no-name-in-module
 
 CFG, CONFIG_MTIME = click_read_config(
     click_instance=click,
@@ -360,10 +358,12 @@ def run_pylint(
     path: Path,
     ignore_pylint: bool,
 ):
-    icp("running pylint")
-    # pylint: disable=too-many-function-args
+    icp("running pylint ")
+    os.system('cwd')
+    # p ylint: disable=too-many-function-args
     git_py_files = " ".join(hs.Command("git")("ls-files", "*.py").strip().split("\n"))
-    # pylint: enable=too-many-function-args
+    icp(git_py_files)
+    # p ylint: enable=too-many-function-args
     pylint_command = hs.Command("pylint")
     pylint_command.bake("--errors-only")
     pylint_command.bake("--output-format=colorized", git_py_files)
@@ -475,24 +475,6 @@ def isort_path(
             results[str(file_path)] = False
 
     return results
-
-
-
-#def isort_path(
-#    path: Path,
-#) -> None:
-#    # "--remove-redundant-aliases",  # disabled, fix later, dont do that on __init__.py
-#    hs.Command("isort")(
-#        "--trailing-comma",
-#        "--force-single-line-imports",
-#        "--combine-star",
-#        path,
-#        _out=sys.stdout,
-#        _err=sys.stderr,
-#        _in=sys.stdin,
-#    )  # https://pycqa.github.io/isort/
-
-
 
 
 
