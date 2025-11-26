@@ -359,7 +359,7 @@ def run_pylint(
     ignore_pylint: bool,
 ):
     icp(f"running pylint {path=}")
-    os.system("cwd")
+    os.system("pwd")
     # p ylint: disable=too-many-function-args
     git_py_files = " ".join(hs.Command("git")("ls-files", "*.py").strip().split("\n"))
     icp(git_py_files)
