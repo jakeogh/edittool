@@ -59,7 +59,6 @@ logging.basicConfig(level=logging.INFO)
 signal(SIGPIPE, SIG_DFL)
 
 
-
 CFG, CONFIG_MTIME = click_read_config(
     click_instance=click,
     app_name="edittool",
@@ -135,7 +134,6 @@ def tty_capture(cmd, bytes_input):
         p.wait()
 
     return result[mo], result[me]
-
 
 
 def parse_sh_var(*, item, var_name):
@@ -334,7 +332,9 @@ def autogenerate_readme(
     append_line_to_readme(line="\n```\n", readme=readme_md)
     if _postprocess_readme_script.exists():
         _postprocess_readme_command = hs.Command(_postprocess_readme_script)
-        _postprocessed_readme = _postprocess_readme_command(hs.Command("cat")(readme_md))
+        _postprocessed_readme = _postprocess_readme_command(
+            hs.Command("cat")(readme_md)
+        )
         # ic(_postprocessed_readme)
         with open(readme_md, "w", encoding="utf8") as fh:
             fh.write(str(_postprocessed_readme))
@@ -358,8 +358,8 @@ def run_pylint(
     path: Path,
     ignore_pylint: bool,
 ):
-    icp("running pylint ")
-    os.system('cwd')
+    icp(f"running pylint {path=}")
+    os.system("cwd")
     # p ylint: disable=too-many-function-args
     git_py_files = " ".join(hs.Command("git")("ls-files", "*.py").strip().split("\n"))
     icp(git_py_files)
@@ -410,8 +410,6 @@ def run_byte_vector_replacer(
         ic(e)
 
 
-
-
 def create_strict_config_isort(**kwargs) -> Config:
     """
     Create an isort Config with strict formatting rules.
@@ -424,7 +422,7 @@ def create_strict_config_isort(**kwargs) -> Config:
         include_trailing_comma=True,
         force_single_line=True,
         combine_star=True,
-        **kwargs
+        **kwargs,
     )
 
 
@@ -466,16 +464,19 @@ def isort_path(
         try:
             if check_only:
                 # Check if file would be reformatted
-                results[str(file_path)] = api.check_file(file_path, config=cfg, show_diff=show_diff)
+                results[str(file_path)] = api.check_file(
+                    file_path, config=cfg, show_diff=show_diff
+                )
             else:
                 # Sort the file in place
-                results[str(file_path)] = api.sort_file(file_path, config=cfg, show_diff=show_diff)
+                results[str(file_path)] = api.sort_file(
+                    file_path, config=cfg, show_diff=show_diff
+                )
         except exceptions.ISortError as e:
             print(f"Error processing {file_path}: {e}")
             results[str(file_path)] = False
 
     return results
-
 
 
 def create_strict_mode_black(**kwargs) -> Mode:
@@ -486,12 +487,18 @@ def create_strict_mode_black(**kwargs) -> Mode:
         Mode with trailing comma and other strict settings
     """
     return Mode(
-        target_versions={TargetVersion.PY38, TargetVersion.PY39, TargetVersion.PY310, TargetVersion.PY311, TargetVersion.PY312},
+        target_versions={
+            TargetVersion.PY38,
+            TargetVersion.PY39,
+            TargetVersion.PY310,
+            TargetVersion.PY311,
+            TargetVersion.PY312,
+        },
         line_length=88,
         string_normalization=True,
         is_pyi=False,
         magic_trailing_comma=True,
-        **kwargs
+        **kwargs,
     )
 
 
@@ -541,7 +548,9 @@ def black_path(
 
             # Format the code
             try:
-                dst_contents = black.format_file_contents(src_contents, fast=False, mode=fmt_mode)
+                dst_contents = black.format_file_contents(
+                    src_contents, fast=False, mode=fmt_mode
+                )
                 changed = src_contents != dst_contents
 
                 if changed and not check_only:
@@ -561,11 +570,9 @@ def black_path(
     return results
 
 
-
-
-#def black_path(
+# def black_path(
 #    path: Path,
-#) -> None:
+# ) -> None:
 #    icp(path)
 #    insert_commas(
 #        path=path,
@@ -792,11 +799,15 @@ def edit_file(
                 #    ic(e)
                 #    print(e.stdout)
 
-                hs.Command("git")("add", "-u", _out=sys.stdout,
+                hs.Command("git")(
+                    "add",
+                    "-u",
+                    _out=sys.stdout,
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
-                hs.Command("git")("commit",
+                hs.Command("git")(
+                    "commit",
                     "--verbose",
                     "-m",
                     commit_message,
@@ -804,7 +815,8 @@ def edit_file(
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
-                hs.Command("git")("pull",
+                hs.Command("git")(
+                    "pull",
                     "origin",
                     "master",
                     "--rebase",
@@ -812,8 +824,18 @@ def edit_file(
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
-                hs.Command("git")("push", _out=sys.stdout, _err=sys.stderr, _in=sys.stdin)
-                hs.Command("sudo")("emaint", "sync", "-A", _fg=True)
+                hs.Command("git")(
+                    "push",
+                    _out=sys.stdout,
+                    _err=sys.stderr,
+                    _in=sys.stdin,
+                )
+                hs.Command("sudo")(
+                    "emaint",
+                    "sync",
+                    "-A",
+                    _fg=True,
+                )
                 sys.exit(0)
 
         elif path.as_posix().endswith(".c"):
@@ -875,7 +897,9 @@ def edit_file(
 
         _need_to_commit = False
         try:
-            staged_but_uncomitted_changes_exist_command = hs.Command("git")("diff", "--cached", "--exit-code")
+            staged_but_uncomitted_changes_exist_command = hs.Command("git")(
+                "diff", "--cached", "--exit-code"
+            )
             ic(staged_but_uncomitted_changes_exist_command)
         except ErrorReturnCode_1:
             _need_to_commit = True
@@ -883,7 +907,8 @@ def edit_file(
         if _need_to_commit:
             icp("committing")
             hs.Command("git")("add", "-u")  # all tracked files
-            hs.Command("git")("commit",
+            hs.Command("git")(
+                "commit",
                 "--verbose",
                 "-m",
                 commit_message,
@@ -898,7 +923,8 @@ def edit_file(
                 icp(install_command)
                 os.system(install_command)
             else:
-                hs.Command("sudo")("portagetool",
+                hs.Command("sudo")(
+                    "portagetool",
                     "--verbose",
                     "install",
                     "--oneshot",
