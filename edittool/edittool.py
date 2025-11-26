@@ -361,12 +361,20 @@ def run_pylint(
     icp(f"running pylint {path=}")
     os.system("pwd")
     # p ylint: disable=too-many-function-args
-    git_py_files = " ".join(hs.Command("git")("ls-files", "*.py").strip().split("\n"))
-    icp(git_py_files)
+    # git_py_files = " ".join(hs.Command("git")("ls-files", "*.py").strip().split("\n"))
+
+    # git_py_files = [
+    #    Path(f).resolve()
+    #    for f in hs.Command("git")("ls-files", "*.py").strip().split("\n")
+    #    if f
+    # ]
+
+    # icp(git_py_files)
     # p ylint: enable=too-many-function-args
     pylint_command = hs.Command("pylint")
     pylint_command.bake("--errors-only")
-    pylint_command.bake("--output-format=colorized", git_py_files)
+    # pylint_command.bake("--output-format=colorized", git_py_files)
+    pylint_command.bake("--output-format=colorized")
     try:
         pylint_result = pylint_command(path, _ok_code=[0])
         icp(pylint_result)
