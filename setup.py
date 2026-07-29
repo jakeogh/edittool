@@ -4,7 +4,6 @@
 from setuptools import find_packages
 from setuptools import setup
 
-import fastentrypoints
 
 dependencies = [
     "icecream @ git+https://git@github.com/jakeogh/icecream",
