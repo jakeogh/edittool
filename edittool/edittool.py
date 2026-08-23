@@ -788,12 +788,20 @@ def edit_file(
                 path.resolve().parent,
             ):
                 hs.Command("ebuild")(path, "manifest")
-                # hs.Command("git")("add", (path.parent / Path('Manifest')))
-                hs.Command("git")("add", (Path("Manifest")))
+                # A thin-manifest repo records DIST entries and nothing else,
+                # so a package with no SRC_URI -- every live ebuild -- has no
+                # Manifest to stage. One that stops existing is staged by the
+                # git add -u below, which sees the deletion.
+                _manifest = Path("Manifest")
+                if _manifest.is_file():
+                    hs.Command("git")("add", _manifest)
                 hs.Command("git")("add", (path.name))
-                _files = Path(path / Path("files"))
-                if _files.exists():
-                    hs.Command("git")("add", ("files/*"))
+                # relative to the ebuild's directory, which is the cwd here.
+                # path is the ebuild itself, so path / "files" named a child of
+                # a file and could never exist
+                _files = Path("files")
+                if _files.is_dir():
+                    hs.Command("git")("add", _files)
                 # cd "${file_dirname}" # should already be here...
                 # dev-util/pkgcheck and dev-util/pkgdev
                 # try:

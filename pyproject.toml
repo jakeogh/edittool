@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "edittool"
+version = "1!0.0.1787468783"
+description = "Development workflow integration"
+authors = [
+    { name = "Justin Keogh", email = "github.com@v6y.net" },
+]
+license = "ISC"
+requires-python = ">=3.12"
+dependencies = [
+    "click",
+    "click-default-group",
+    "icecream @ git+https://git@github.com/jakeogh/icecream@34864a6bade1b63d0f7bb0a2e8acc42f8b258282",
+]
+
+[project.urls]
+Homepage = "https://github.com/jakeogh/edittool"
+
+[project.scripts]
+edittool = "edittool.edittool:cli"
+
+[tool.setuptools]
+packages = ["edittool"]
+
+[tool.setuptools.package-data]
+edittool = ["py.typed"]
