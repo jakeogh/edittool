@@ -74,6 +74,39 @@ CONTEXT_SETTINGS = dict(default_map=CFG)
 ic(CFG)
 
 
+def refresh_git_index(directory: Path) -> None:
+    """Reconcile the index's stat data with the working tree.
+
+    git diff-index answers from stat information, so a file an editor rewrote
+    without changing it looks modified until the index is refreshed. Asking
+    before refreshing gets an answer about mtimes rather than about content,
+    and the answer is that everything just opened has changed.
+
+    Exits non-zero when entries needed updating, which is the ordinary case.
+    """
+    subprocess.run(
+        ["git", "update-index", "--refresh"],
+        cwd=directory,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def staged_changes_exist(directory: Path) -> bool:
+    """Whether the index holds anything to commit.
+
+    git commit exits non-zero on an empty commit, so committing without
+    asking turns a run that had nothing to do into a failure.
+    """
+    return (
+        subprocess.run(
+            ["git", "diff", "--cached", "--quiet"],
+            cwd=directory,
+        ).returncode
+        != 0
+    )
+
+
 def append_line_to_readme(*, line: str, readme: Path):
     with open(readme, "a", encoding="utf8") as fh:
         fh.write(line)
@@ -743,6 +776,9 @@ def edit_file(
             pre_edit_hash,
             post_edit_hash,
         )
+    # before asking: the editor rewrites the file on every :wq, and an
+    # unrefreshed index reports that as a modification
+    refresh_git_index(path.resolve().parent)
     if unstaged_commits_exist(
         path,
     ):
@@ -830,15 +866,18 @@ def edit_file(
                     _err=sys.stderr,
                     _in=sys.stdin,
                 )
-                hs.Command("git")(
-                    "commit",
-                    "--verbose",
-                    "-m",
-                    commit_message,
-                    _out=sys.stdout,
-                    _err=sys.stderr,
-                    _in=sys.stdin,
-                )
+                if staged_changes_exist(Path.cwd()):
+                    hs.Command("git")(
+                        "commit",
+                        "--verbose",
+                        "-m",
+                        commit_message,
+                        _out=sys.stdout,
+                        _err=sys.stderr,
+                        _in=sys.stdin,
+                    )
+                else:
+                    icp("nothing staged, skipping commit")
                 hs.Command("git")(
                     "pull",
                     "origin",
