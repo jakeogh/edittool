@@ -36,11 +36,10 @@ from byte_vector_replacer import get_pairs
 from click_default_group import DefaultGroup
 from clicktool import click_add_options
 from clicktool import click_global_options
-from clicktool import tvicgvd
+from clicktool import tvic
 from configtool import click_read_config
 from eprint import eprint
 from gittool import unstaged_commits_exist
-from globalverbose import gvd
 from hashtool import hash_file
 from hs import CommandNotFound
 from hs import ErrorReturnCode_1
@@ -50,7 +49,6 @@ from isort import exceptions
 from licenseguesser import build_license_list
 from portagetool import package_atom_installed
 from python_black_insert_magic_comma import insert_commas
-from unmp import unmp
 from walkup_until_found import walkup_until_found
 from with_chdir import chdir
 
@@ -72,6 +70,10 @@ CONTEXT_SETTINGS = dict(default_map=CFG)
 
 
 ic(CFG)
+
+
+def _stdin_paths() -> list[bytes]:
+    return [line for line in sys.stdin.buffer.read().split(b"\n") if line]
 
 
 def refresh_git_index(directory: Path) -> None:
@@ -1029,12 +1031,11 @@ def cli(
     dict_output: bool,
     verbose: bool = False,
 ):
-    tty, verbose = tvicgvd(
+    tty, verbose = tvic(
         ctx=ctx,
         verbose=verbose,
         verbose_inf=verbose_inf,
         ic=ic,
-        gvd=gvd,
     )
 
 
@@ -1050,12 +1051,11 @@ def isort(
     verbose: bool = False,
 ):
     not_root()
-    tty, verbose = tvicgvd(
+    tty, verbose = tvic(
         ctx=ctx,
         verbose=verbose,
         verbose_inf=verbose_inf,
         ic=ic,
-        gvd=gvd,
     )
     for path in paths:
         isort_path(path=path)
@@ -1111,12 +1111,11 @@ def edit(
         ic.disable()
 
     not_root()
-    tty, verbose = tvicgvd(
+    tty, verbose = tvic(
         ctx=ctx,
         verbose=verbose,
         verbose_inf=verbose_inf,
         ic=ic,
-        gvd=gvd,
     )
 
     if skip_code_checks:
@@ -1126,11 +1125,7 @@ def edit(
     if paths:
         iterator = paths
     else:
-        iterator = unmp(
-            valid_types=[
-                bytes,
-            ],
-        )
+        iterator = _stdin_paths()
 
     for index, path in enumerate(iterator):
         icp(index, path)
@@ -1178,12 +1173,11 @@ def generate_readme(
         ic.disable()
 
     not_root()
-    tty, verbose = tvicgvd(
+    tty, verbose = tvic(
         ctx=ctx,
         verbose=verbose,
         verbose_inf=verbose_inf,
         ic=ic,
-        gvd=gvd,
     )
 
     path = Path(os.fsdecode(path)).expanduser().resolve()
