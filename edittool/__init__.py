@@ -2,4 +2,5 @@
 isort:skip_file
 """
 
-from .edittool import parse_edit_config as parse_edit_config
+from .edittool import EbuildPackage as EbuildPackage
+from .edittool import find_ebuild_package as find_ebuild_package

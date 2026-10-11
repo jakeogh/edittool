@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from signal import SIG_DFL
 from signal import SIGPIPE
@@ -171,70 +172,43 @@ def tty_capture(cmd, bytes_input):
     return result[mo], result[me]
 
 
-def parse_sh_var(*, item, var_name):
-    if f'{var_name}="' in item:
-        result = item.split("=")[-1].strip('"').strip("'")
-        return result
+@dataclass(frozen=True, slots=True)
+class EbuildPackage:
+    project_folder: Path
+    group: str
+    short_package: str
+
+    @property
+    def atom(self) -> str:
+        return f"{self.group}/{self.short_package}"
 
 
-def parse_edit_config(
-    *,
-    path: Path,
-):
-    edit_config = walkup_until_found(
-        path=path.parent,
-        name=".edit_config",
-    )
-    # ic(edit_config)
-
-    with open(edit_config, "r", encoding="utf8") as fh:
-        edit_config_content = fh.read()
-
-    # ic(edit_config_content)
-    edit_config_content_list = edit_config_content.splitlines()
-    # ic(edit_config_content)
-    short_package = None
-    group = None
-    remote = None
-    test_command_arg = None
-    dont_reformat = None
-    install_command = None
-    skip_test = None
-    for item in edit_config_content_list:
-        # ic(item)
-        if not short_package:
-            short_package = parse_sh_var(item=item, var_name="short_package")
-        if not group:
-            group = parse_sh_var(item=item, var_name="group")
-        if not remote:
-            remote = parse_sh_var(item=item, var_name="remote")
-        if not test_command_arg:
-            test_command_arg = parse_sh_var(item=item, var_name="test_command_arg")
-        if not dont_reformat:
-            dont_reformat = parse_sh_var(item=item, var_name="dont_reformat")
-        if not install_command:
-            install_command = parse_sh_var(item=item, var_name="install_command")
-        if not skip_test:
-            skip_test = parse_sh_var(item=item, var_name="skip_test")
-
-    ic(short_package)
-    ic(group)
-    ic(remote)
-    ic(test_command_arg)
-    ic(dont_reformat)
-    ic(install_command)
-    ic(skip_test)
-
-    return (
-        edit_config,
-        short_package,
-        group,
-        remote,
-        test_command_arg,
-        dont_reformat,
-        install_command,
-        skip_test,
-    )
+def find_ebuild_package(path: Path) -> EbuildPackage | None:
+    for directory in path.parents:
+        targets = {
+            ebuild.resolve(strict=True)
+            for ebuild in directory.glob("*.ebuild")
+            if ebuild.is_symlink()
+        }
+        if not targets:
+            continue
+        # overlay layout: <repo>/<category>/<PN>/<P>.ebuild
+        packages = {
+            (target.parent.parent.name, target.parent.name) for target in targets
+        }
+        if len(packages) != 1:
+            raise ValueError(
+                f"{directory} has ebuild symlinks for more than one package: {sorted(packages)}"
+            )
+        ((group, short_package),) = packages
+        package = EbuildPackage(
+            project_folder=directory,
+            group=group,
+            short_package=short_package,
+        )
+        ic(package)
+        return package
+    return None
 
 
 def autogenerate_readme(
@@ -250,21 +224,10 @@ def autogenerate_readme(
         ic(e)
         return
 
-    (
-        edit_config,
-        short_package,
-        group,
-        remote,
-        test_command_arg,
-        dont_reformat,
-        install_command,
-        skip_test,
-    ) = parse_edit_config(
-        path=path,
-    )
-
-    package_atom = f"{group}/{short_package}"
-    if not package_atom_installed(package_atom):
+    package = find_ebuild_package(path)
+    if package is None:
+        raise FileNotFoundError(f"no ebuild symlink found above {path}")
+    if not package_atom_installed(package.atom):
         return
 
     with open(autogenerate_readme_script, "r", encoding="utf8") as fh:
@@ -675,6 +638,9 @@ def edit_file(
     ignore_exit_code: bool,
     autogen_readme: bool,
     commit_message: str,
+    install_command: str | None,
+    skip_test: bool,
+    test_command_arg: str,
 ) -> None:
     editor = None
     path = path.resolve()
@@ -703,34 +669,7 @@ def edit_file(
 
     ic(editor, path)
 
-    project_folder = None
-    group = None
-    remote = None
-    dont_reformat = None
-    install_command = None
-    skip_test = False
-    try:
-        (
-            edit_config,
-            short_package,
-            group,
-            remote,
-            test_command_arg,
-            dont_reformat,
-            install_command,
-            skip_test,
-        ) = parse_edit_config(
-            path=path,
-        )
-        project_folder = edit_config.parent
-    except FileNotFoundError:
-        if not path.as_posix().endswith(".ebuild"):
-            icp("NO .edit_config found, and its not an ebuild, exiting...")
-            return
-
-    if dont_reformat:
-        skip_isort = True
-        skip_black = True
+    package = find_ebuild_package(path)
 
     if path.as_posix().endswith(".py"):
         autoformat_python(
@@ -792,9 +731,8 @@ def edit_file(
         or disable_change_detection
         or unstaged_commits_exist(path)
     ):
-        if project_folder:
-            os.chdir(project_folder)
-            # with chdir(project_folder):
+        if package:
+            os.chdir(package.project_folder)
 
         ic(path.as_posix())
         hs.Command("chown")("user:user", path)  # fails if cant
@@ -981,24 +919,25 @@ def edit_file(
                 _err=sys.stderr,
             )
 
-            icp(group)
-            icp(short_package)
+            icp(package)
 
             if install_command:
                 icp(install_command)
                 os.system(install_command)
-            else:
+            elif package:
                 hs.Command("sudo")(
                     "portagetool",
                     "--verbose",
                     "install",
                     "--oneshot",
-                    f"{group}/{short_package}",
+                    package.atom,
                     _fg=True,
                 )
-            if not skip_test:
+            else:
+                icp("no ebuild symlink found, skipping install")
+            if package and not skip_test:
                 try:
-                    help_command = hs.Command(short_package)
+                    help_command = hs.Command(package.short_package)
                 except CommandNotFound as e:
                     ic(e)
                 else:
@@ -1083,6 +1022,9 @@ def isort(
 @click.option("--ignore-checks", "skip_code_checks", is_flag=True)
 @click.option("--autogen-readme", is_flag=True)
 @click.option("--commit-message", default="auto-commit")
+@click.option("--install-command", type=str)
+@click.option("--skip-test", is_flag=True)
+@click.option("--test-command-arg", default="--help")
 @click_add_options(click_global_options)
 @click.pass_context
 def edit(
@@ -1105,6 +1047,9 @@ def edit(
     autogen_readme: bool,
     dict_output: bool,
     commit_message: str,
+    install_command: str | None,
+    skip_test: bool,
+    test_command_arg: str,
     verbose: bool = False,
 ):
     if not verbose:
@@ -1155,6 +1100,9 @@ def edit(
             ignore_exit_code=ignore_exit_code,
             autogen_readme=autogen_readme,
             commit_message=commit_message,
+            install_command=install_command,
+            skip_test=skip_test,
+            test_command_arg=test_command_arg,
         )
 
 
