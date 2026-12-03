@@ -183,7 +183,20 @@ class EbuildPackage:
         return f"{self.group}/{self.short_package}"
 
 
-def find_ebuild_package(path: Path) -> EbuildPackage | None:
+def find_ebuild_package(path: Path, overlay: Path | None) -> EbuildPackage | None:
+    """The package a file belongs to. In the overlay, the one whose folder
+    holds it, <overlay>/<category>/<PN>/, the folder holding an ebuild, and
+    nothing above that folder is asked: the overlay's own folders are no
+    project's. Elsewhere, the nearest folder above the file holding ebuild
+    symlinks, all of one package, which is its project folder."""
+    if overlay is not None and path.is_relative_to(overlay):
+        parts = path.relative_to(overlay).parts
+        if len(parts) < 3:
+            return None
+        folder = overlay / parts[0] / parts[1]
+        if not any(folder.glob("*.ebuild")):
+            return None
+        return EbuildPackage(project_folder=folder, group=parts[0], short_package=parts[1])
     for directory in path.parents:
         targets = {
             ebuild.resolve(strict=True)
@@ -214,6 +227,7 @@ def find_ebuild_package(path: Path) -> EbuildPackage | None:
 def autogenerate_readme(
     *,
     path: Path,
+    overlay: Path | None,
 ):
     try:
         autogenerate_readme_script = walkup_until_found(
@@ -224,7 +238,7 @@ def autogenerate_readme(
         ic(e)
         return
 
-    package = find_ebuild_package(path)
+    package = find_ebuild_package(path, overlay)
     if package is None:
         raise FileNotFoundError(f"no ebuild symlink found above {path}")
     if not package_atom_installed(package.atom):
@@ -628,6 +642,7 @@ def edit_file(
     *,
     ctx,
     path: Path,
+    overlay: Path,
     disable_change_detection: bool,
     ignore_pylint: bool,
     skip_pylint: bool,
@@ -669,7 +684,7 @@ def edit_file(
 
     ic(editor, path)
 
-    package = find_ebuild_package(path)
+    package = find_ebuild_package(path, overlay)
 
     if path.as_posix().endswith(".py"):
         autoformat_python(
@@ -878,6 +893,7 @@ def edit_file(
         if autogen_readme:
             autogenerate_readme(
                 path=path,
+                overlay=overlay,
             )
         command = hs.Command("git")("diff", _out=sys.stdout, _err=sys.stderr)
 
@@ -1090,6 +1106,7 @@ def edit(
         edit_file(
             ctx=ctx,
             path=_path,
+            overlay=Path(gentoo_overlay_repo).expanduser().resolve(),
             disable_change_detection=disable_change_detection,
             ignore_pylint=ignore_pylint,
             skip_pylint=skip_pylint,
@@ -1133,4 +1150,4 @@ def generate_readme(
         eprint("ERROR:", path.as_posix(), "is not a regular file.")
         sys.exit(1)
 
-    autogenerate_readme(path=path)
+    autogenerate_readme(path=path, overlay=None)
