@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "edittool"
-version = "1!0.0.1798149536"
+version = "1!0.0.1798150914"
 description = "Development workflow integration"
 authors = [
     { name = "Justin Keogh", email = "github.com@v6y.net" },
