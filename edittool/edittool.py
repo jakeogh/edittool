@@ -357,10 +357,10 @@ def autogenerate_readme(
         with open(readme_md, "w", encoding="utf8") as fh:
             fh.write(str(_postprocessed_readme))
     if unstaged_commits_exist(readme_md):
-        hs.git.status(_out=sys.stdout, _err=sys.stderr)
-        hs.git.add(readme_md)
-        # hs.git.commit("-m", "autoupdate README.md")
-        hs.git.status(_out=sys.stdout, _err=sys.stderr)
+        _git = hs.Command("git")
+        _git("status", _out=sys.stdout, _err=sys.stderr)
+        _git("add", readme_md)
+        _git("status", _out=sys.stdout, _err=sys.stderr)
 
     return
 
